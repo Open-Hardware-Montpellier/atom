@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5f5f1"><title>Signal · Console Atom Matrix</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff7844'/%3E%3Cpath d='M4 17h7l3-9 4 17 3-10h7' fill='none' stroke='%23182021' stroke-width='3'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"></head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 13h5l3-9 4 16 3-10 2 3h3"/></symbol>
+<symbol id="usb" viewBox="0 0 24 24"><path d="M12 19V4m-3 3 3-3 3 3m-3 8-5-4V9m5 4 5-4V7"/><circle cx="12" cy="20" r="2"/><circle cx="7" cy="8" r="1.3"/><path d="M16 5h3v3h-3z"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18h4"/></symbol>
+<symbol id="matrix" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h1m6 0h1m-8 8h1m6 0h1m-4-4h1"/></symbol>
+<symbol id="dial" viewBox="0 0 24 24"><path d="M3 16a9 9 0 0 1 18 0M12 15l4-6"/><circle cx="12" cy="16" r="2"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></symbol>
+</defs></svg>
+<header><div class="shell top"><img class="ohm-logo" src="ohm.png" alt="OHM · Open Hardware Montpellier"><div class="top-actions"><span class="role" id="role">STATION PC</span><button class="outline" id="pair"><svg><use href="#phone"/></svg><span>Télécommande</span></button></div></div></header>
+<main class="shell"><div class="heading"><div><div class="eyebrow"><i></i> ESPACE DE CONTRÔLE</div><h1>Console de pilotage<span>.</span></h1><p id="subtitle">Pilotez les LED et suivez les mouvements de votre Atom Matrix.</p></div><div class="heading-actions"><button class="outline" type="button" id="flash">Téléverser le firmware</button><button class="primary" id="connect"><svg><use href="#usb"/></svg><span>Connecter en USB</span></button></div></div>
+<div id="connection-notices"><div id="usb-notice" class="notice" role="status" hidden></div><div id="peer-notice" class="notice" role="status" hidden></div></div>
+<div class="dashboard"><section class="device"><div class="device-top"><div class="eyebrow">MODULE ESP32</div><span class="pill" id="status"><i></i> Hors ligne</span></div><h2>Atom Matrix<span>.</span></h2><div class="dev-sub">M5Stack <b> / </b> ESP32-PICO-D4</div>
+<div class="stage"><div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div><div class="cross c1">+</div><div class="cross c2">+</div><div class="module"><div class="bezel"><div class="pixels" id="pixels"></div></div><div class="jack"></div></div></div>
+<div class="device-foot"><span><svg><use href="#matrix"/></svg><strong id="patternName">Cœur</strong><small id="preview">Aperçu</small></span><span class="mono">5 × 5 RGB</span></div></section>
+<section class="sensors card"><div class="card-title"><div class="iconbox"><svg><use href="#wave"/></svg></div><h2>Télémétrie</h2><span class="tag">IMU 6 AXES</span></div><div class="axis"><span id="stream">En attente du module</span><div><b>X</b><b>Y</b><b>Z</b></div></div>
+<div class="chartHead"><h3>Accélération</h3><span>g</span></div><canvas id="acc" aria-label="Courbes d’accélération selon X, Y et Z"></canvas><div class="readings" id="accValues"></div>
+<div class="chartHead"><h3>Gyroscope</h3><span>°/s</span></div><canvas id="gyro" aria-label="Courbes de rotation selon X, Y et Z"></canvas><div class="readings" id="gyroValues"></div>
+</section>
+<section class="commands card"><div class="card-title"><div class="iconbox"><svg><use href="#sliders"/></svg></div><h2>Commandes LED</h2></div><div class="command-groups"><div><h3>Motif</h3><div id="presets"></div></div><div><h3>Couleur</h3><div id="colors"></div></div></div><div class="draw-panel"><div id="draw-grid" role="group" aria-labelledby="draw-title"></div><div><h3 id="draw-title">Dessin 5 × 5</h3><p>Choisissez une couleur ou la gomme, puis touchez ou glissez sur la grille.</p><button class="outline" type="button" id="clear-drawing">Tout effacer</button></div></div><div class="feedback" role="status" id="feedback">Connectez le module pour envoyer un motif.</div></section>
+<section class="motion card"><div class="card-title"><div class="iconbox"><svg><use href="#dial"/></svg></div><h2>Inclinaison</h2><span class="tag">°</span></div><div class="angles"><div><small>Roulis</small><strong id="roll">—</strong></div><div><small>Tangage</small><strong id="pitch">—</strong></div><div class="level"><i id="bubble"></i></div></div><div class="button-state"><span>Bouton physique</span><strong id="buttonState">—</strong></div></section>
+</div></main>
+<dialog id="dialog"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form><div class="eyebrow">PEERJS · WEBRTC</div><h2>Télécommande</h2><p id="pairText">Scannez ce code sur votre téléphone.</p><div id="qr"></div><label id="networkLabel" hidden>Réseau du PC <select id="network"></select></label><input id="link" readonly aria-label="Lien de la télécommande" hidden><button class="primary" id="copy" hidden>Copier le lien</button></dialog>
+<script src="config.js"></script><script src="vendor/peerjs.min.js"></script><script src="vendor/qrcode.js"></script><script src="app.js"></script></body></html>
+

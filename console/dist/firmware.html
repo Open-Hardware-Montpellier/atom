@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Téléverser le firmware · OHM</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="firmware-install.js"></script>
+</head>
+<body>
+  <header><div class="shell top"><img class="ohm-logo" src="ohm.png" alt="OHM · Open Hardware Montpellier"><a href="./">Retour à la console</a></div></header>
+  <main class="shell">
+    <div class="heading"><h1>Téléverser le firmware<span>.</span></h1></div>
+    <section class="card firmware-card">
+      <h2>Atom Matrix · Firmware multicolore</h2>
+      <p>Branchez l’Atom Matrix au PC en USB. Fermez le moniteur série ou tout autre onglet qui utilise le port.</p>
+      <p>Choisissez le port de l’Atom Matrix (COM9 sur ce PC), puis confirmez l’installation. Si l’assistant propose « Erase device », laissez la case décochée pour conserver les autres données de la carte.</p>
+      <div id="installer-status" class="notice" role="status">Chargement de l’assistant de téléversement…</div>
+      <esp-web-install-button hidden manifest="firmware/manifest.json">
+        <button type="button" class="primary" slot="activate">Choisir le port USB</button>
+        <div slot="unsupported" class="notice error">Web Serial est indisponible. Ouvrez cette page sur le PC dans Chrome ou Edge.</div>
+        <div slot="not-allowed" class="notice error">Ouvrez cette page via localhost ou en HTTPS pour accéder au port USB.</div>
+      </esp-web-install-button>
+    </section>
+  </main>
+</body>
+</html>
