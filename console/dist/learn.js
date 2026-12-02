@@ -59,7 +59,6 @@ const nodes = lesson.nodes.map(([symbol,label], i) => {
   const box = document.createElement('div');
   box.className = 'node';
   const icon = document.createElement('strong');
-  icon.textContent = symbol;
   if (symbol === 'LED') {
     icon.className = 'mini-leds';
     icon.setAttribute('aria-hidden','true');
@@ -68,6 +67,8 @@ const nodes = lesson.nodes.map(([symbol,label], i) => {
       if (pixel !== '0') led.className = 'on';
       icon.append(led);
     }
+  } else {
+    icon.textContent = symbol;
   }
   box.append(icon,label);
   diagram.append(box);
