@@ -45,7 +45,7 @@ const lessons = {
       ]],
       ['Peindre depuis le téléphone',[
         [0,'Envoyer le dessin','La télécommande envoie les 25 couleurs à la station quand tu relâches le doigt.','channel.send({type:\'set\',pixels});'],
-        [2,'Relayer sur le câble','Le navigateur PC transforme le message PeerJS en commande PIX pour l’Atom Matrix.','sendUSB(d.pixels);'],
+        [2,'Relayer sur le câble','Le PC met les dessins en file d’attente dans l’ordre où il les reçoit, puis les envoie un par un en USB.','enqueueUSB(d.pixels);'],
         [0,'Recevoir la confirmation','Le PC relaie la télémétrie USB au téléphone. La télécommande attend le dessin renvoyé par la carte avant d’afficher la confirmation.','channel.send({type:\'frame\',frame:f});']
       ]]
     ],

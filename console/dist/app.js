@@ -25,6 +25,22 @@ let stroke = null;
 let frame = null, lastSeen = 0, pending = null, history = [];
 let port, reader, writer, readTask, closing = false;
 let peer, channel, peerStarting = false, connectTimeout, signalTimeout;
+const phones = new Set();
+const commands = [];
+let commandTimer;
+
+function broadcast(data) {
+  for (const phone of phones) {
+    if (phone.open) phone.send(data);
+  }
+}
+function updatePhoneCount() {
+  const count = [...phones].filter(phone => phone.open).length;
+  $('pair').querySelector('span').textContent = count
+    ? count+' téléphone'+(count===1?' associé':'s associés')
+    : 'Télécommande';
+}
+
 const message = text => { $('feedback').textContent = text; };
 function connectionNotice(source, text, error=false) {
   const box=$(source+'-notice');
@@ -35,7 +51,7 @@ function connectionNotice(source, text, error=false) {
 }
 function usbNotice(text, error=false) {
   connectionNotice('usb',text,error);
-  if (!remoteId && channel?.open) channel.send({type:'usb-status',text,error});
+  if (!remoteId) broadcast({type:'usb-status',text,error});
 }
 function peerNotice(text, error=false) {
   connectionNotice('peer',text,error);
@@ -129,12 +145,23 @@ function choose(pixels) {
   pending={pixels,time:performance.now()};
   $('preview').textContent='Envoi…';
   if (remoteId && channel?.open) channel.send({type:'set',pixels});
-  else if (!remoteId) sendUSB(pixels);
+  else if (!remoteId) enqueueUSB(pixels);
 }
-async function sendUSB(pixels) {
+function enqueueUSB(pixels) {
   if (!writer || !frame || !validPixels(pixels)) return;
+  commands.push(pixels);
+  if (commandTimer===undefined) void sendNextUSB();
+}
+async function sendNextUSB() {
+  const pixels=commands.shift();
+  if (pixels===undefined || !writer || !frame) {commandTimer=undefined;return;}
+  // Give the Atom time to report each drawing before the next write.
+  commandTimer=setTimeout(sendNextUSB,100);
   try { await writer.write(new TextEncoder().encode('PIX '+pixels+'\n')); }
-  catch { pending=null; message('Écriture USB interrompue. Reconnectez le module.'); }
+  catch {
+    commands.length=0; pending=null;
+    usbNotice('Écriture USB interrompue. Reconnectez le module.',true);
+  }
 }
 function validFrame(f) {
   return f && f.v===2 && within(f.ms,0xffffffff) && validPixels(f.pixels)
@@ -150,7 +177,7 @@ function receive(f) {
     message('Confirmé par le module · '+(patterns.get(pixelMask(f.pixels)) || 'Dessin personnalisé'));
     pending=null;
   }
-  if (pending && performance.now()-pending.time>1800) {pending=null; message('Commande non confirmée. Réessayez.');}
+  if (pending && !commands.length && performance.now()-pending.time>5000) {pending=null; message('Commande non confirmée. Réessayez.');}
   if (!pending && selected!==f.pixels) {
     selected=f.pixels; reflectChoice();
   }
@@ -163,14 +190,18 @@ function receive(f) {
   if (f.imu) {
     history.push(f.imu); if (history.length>120) history.shift();
   } else history=[];
-  if (!remoteId && channel?.open) channel.send({type:'frame',frame:f});
+  if (!remoteId) broadcast({type:'frame',frame:f});
 }
 function offline(note) {
+  if (!remoteId) {
+    commands.length=0;
+    clearTimeout(commandTimer); commandTimer=undefined;
+  }
   frame=null; pending=null; history=[]; $('status').classList.remove('live');
   $('status').lastChild.textContent=' Hors ligne'; $('preview').textContent='Aperçu';
   $('stream').textContent='En attente du module'; $('buttonState').textContent='—';
   document.querySelector('.sensors .tag').textContent='IMU 6 AXES'; if (note) message(note);
-  if (!remoteId && channel?.open) channel.send({type:'offline'});
+  if (!remoteId) broadcast({type:'offline'});
 }
 function drawChart(id, offset, minScale) {
   const c=$(id), w=c.clientWidth, h=c.clientHeight, dpr=window.devicePixelRatio || 1;
@@ -270,19 +301,39 @@ function clearChannel(c,note){
   if(remoteId){offline(note);$('connect').disabled=false;$('connect').querySelector('span').textContent='Rejoindre la station';}
   else {message(note);$('pair').querySelector('span').textContent='Télécommande';}
 }
-function attach(c){
+function attachPhone(c) {
+  phones.add(c);
+  c.on('open',()=>{
+    updatePhoneCount();
+    peerNotice('');
+    if (frame) c.send({type:'frame',frame});
+    else c.send({type:'usb-status',text:$('usb-notice').textContent || 'Le PC attend le module USB.',error:$('usb-notice').classList.contains('error')});
+  });
+  c.on('data',d=>{
+    if (phones.has(c) && c.open && d?.type==='set') enqueueUSB(d.pixels);
+  });
+  const remove=()=>{
+    phones.delete(c);
+    updatePhoneCount();
+  };
+  c.on('close',remove);
+  c.on('error',()=>{remove();c.close();});
+}
+function attachHost(c) {
   channel=c;
   c.on('open',()=>{
     if(channel!==c){c.close();return;}
     clearTimeout(connectTimeout);
     peerNotice('');
-    if(remoteId){$('connect').querySelector('span').textContent='Téléphone associé';$('connect').disabled=true;message('Téléphone associé · en attente du module USB.');}
-    else {$('pair').querySelector('span').textContent='Téléphone associé';message('Téléphone associé.');if(frame)c.send({type:'frame',frame});else c.send({type:'usb-status',text:$('usb-notice').textContent || 'Le PC attend le module USB.',error:$('usb-notice').classList.contains('error')});dialog.close();}
+    $('connect').querySelector('span').textContent='Téléphone associé';
+    $('connect').disabled=true;
+    message('Téléphone associé · en attente du module USB.');
   });
   c.on('data',d=>{
     if(channel!==c || !d || typeof d!=='object')return;
-    if(remoteId){if(d.type==='frame')receive(d.frame);else if(d.type==='offline')offline('Le PC attend le module USB.');else if(d.type==='usb-status' && typeof d.text==='string')usbNotice(d.text.slice(0,250), d.error===true);}
-    else if(d.type==='set' && frame && validPixels(d.pixels)){pending={pixels:d.pixels,time:performance.now()};sendUSB(d.pixels);}
+    if(d.type==='frame') receive(d.frame);
+    else if(d.type==='offline') offline('Le PC attend le module USB.');
+    else if(d.type==='usb-status' && typeof d.text==='string') usbNotice(d.text.slice(0,250), d.error===true);
   });
   c.on('error',()=>clearChannel(c,'Connexion interrompue. Reconnectez le téléphone.'));
   c.on('close',()=>clearChannel(c,'Téléphone déconnecté.'));
@@ -293,7 +344,7 @@ function connectToHost() {
   peerNotice('Connexion à la station PC…');
   const c=peer.connect(remoteId,{reliable:true,serialization:'json',label:'atom-atelier-v1'});
   if(!c) {peerNotice('Connexion impossible. Réessayez depuis la télécommande.',true);return;}
-  attach(c);clearTimeout(connectTimeout);
+  attachHost(c);clearTimeout(connectTimeout);
   connectTimeout=setTimeout(()=>{if(channel===c&&!c.open){clearChannel(c,'Station injoignable. Vérifiez le réseau et réessayez.');c.close();}},12000);
 }
 function startPeer(){
@@ -316,8 +367,8 @@ function startPeer(){
   },8000);
   p.on('open',()=>{if(peer!==p)return;clearTimeout(signalTimeout);peerStarting=false;if(remoteId)connectToHost();else pairingLink();});
   p.on('connection',c=>{
-    if(remoteId || c.label!=='atom-atelier-v1' || channel){c.on('open',()=>c.close());return;}
-    attach(c);
+    if(remoteId || c.label!=='atom-atelier-v1'){c.on('open',()=>c.close());return;}
+    attachPhone(c);
   });
   p.on('disconnected',()=>{if(peer===p){peerStarting=false;if(!channel?.open)peerNotice('Signalisation interrompue. Relancez l’association.',true);}});
   p.on('error',e=>{
