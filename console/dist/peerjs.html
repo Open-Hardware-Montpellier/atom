@@ -6,12 +6,42 @@
   <title>PeerJS · Atelier OHM</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="learn.css">
+  <link rel="stylesheet" href="peer-network.css">
+  <script type="module" src="peer-network.js"></script>
   <script defer src="learn.js"></script>
 </head>
 <body data-lesson="peerjs">
   <header><div class="shell top"><a href="index.html"><img class="ohm-logo" src="ohm.png" alt="OHM · Open Hardware Montpellier"></a></div><nav class="shell learn-nav" aria-label="Navigation principale"><a href="index.html">Console</a><a href="arduino.html">Arduino</a><a href="webserial.html">WebSerial</a><a href="peerjs.html" aria-current="page">PeerJS</a><a class="repo-link" href="https://github.com/Open-Hardware-Montpellier/atom">GitHub</a></nav></header>
   <main class="shell lesson">
     <div class="lesson-heading"><div class="eyebrow"><i></i> PeerJS</div><h1>Du téléphone au PC<span>.</span></h1><p>Le QR code indique au téléphone quelle station rejoindre. Une fois associés, les navigateurs échangent commandes et mesures par WebRTC.</p></div>
+    <section class="network card" aria-labelledby="network-title">
+      <h2 id="network-title">Par où passent les messages ?</h2>
+      <p>Choisis un trajet pour suivre les échanges. Le graphe simule la connexion de l’atelier.</p>
+      <div class="demo-actions network-controls" id="network-controls" role="group" aria-label="Trajet à afficher">
+        <button class="outline" type="button" data-route="page">Ouvrir la page</button>
+        <button class="outline" type="button" data-route="signal">Associer</button>
+        <button class="outline" type="button" data-route="stun">Trouver le chemin</button>
+        <button class="outline" type="button" data-route="direct">Envoyer en direct</button>
+        <button class="outline" type="button" data-route="turn">Passer par TURN</button>
+        <button class="outline" type="button" data-route="return">Renvoyer les mesures</button>
+        <button class="outline" type="button" data-route="local">Démo en réseau local</button>
+      </div>
+      <div class="network-map" id="network-map" role="group" aria-label="Graphe du réseau de l’atelier">
+        <svg id="network-lines" aria-hidden="true"></svg>
+        <div class="network-node" data-node="pages"><strong>GitHub Pages</strong><small>Distribue le site</small></div>
+        <div class="network-node" data-node="signal"><strong>PeerJS Cloud</strong><small>Signalisation</small></div>
+        <div class="network-node" data-node="stun"><strong>STUN</strong><small>Adresse publique</small></div>
+        <div class="network-node" data-node="phone"><strong>Téléphone</strong><small>Navigateur</small></div>
+        <div class="network-node" data-node="turn"><strong>TURN</strong><small>Relais WebRTC</small></div>
+        <div class="network-node" data-node="pc"><strong>PC</strong><small>Navigateur</small></div>
+        <div class="network-node" data-node="atom"><strong>Atom Matrix</strong><small>LED et capteur</small></div>
+      </div>
+      <div class="network-caption" aria-live="polite">
+        <strong id="route-title"></strong>
+        <p id="route-text"></p>
+        <p id="route-path"></p>
+      </div>
+    </section>
     <div class="lesson-layout">
       <section class="lesson-demo" aria-labelledby="demo-title">
         <h2 id="demo-title">À toi de jouer</h2>

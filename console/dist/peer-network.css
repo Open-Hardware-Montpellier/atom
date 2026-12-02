@@ -1,0 +1,9 @@
+.network{margin-bottom:20px}.network>p{margin:8px 0 15px;color:var(--muted)}
+.network-controls{margin-bottom:14px}.network-controls .outline{min-height:38px}
+.network-map{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"pages signal stun" "phone turn pc" ". . atom";gap:42px 12px;padding:20px 12px;background:#172b2a;border-radius:12px}
+#network-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.network-node{position:relative;min-width:0;display:grid;align-content:center;justify-items:center;gap:4px;padding:8px 3px;text-align:center;border:1px solid #607c71;border-radius:10px;background:#24443e;color:#d0e0d9;min-height:59px;font-size:14px}
+.network-node small{font-size:11px}.network-node.active{color:#fff;border-color:#ffc18f;background:#335a4e}
+[data-node=pages]{grid-area:pages}[data-node=signal]{grid-area:signal}[data-node=stun]{grid-area:stun}[data-node=phone]{grid-area:phone}[data-node=turn]{grid-area:turn}[data-node=pc]{grid-area:pc}[data-node=atom]{grid-area:atom}
+.network-edge{fill:none;stroke-width:3}.network-packet{fill:#fff;stroke:#172b2a;stroke-width:1.5}.network-caption{margin-top:14px;min-height:125px}.network-caption p{margin-top:6px;line-height:1.5}.network-caption #route-path{color:#315a4c;font-weight:650}
+@media(min-width:700px){.network-map{padding-inline:6%;gap:46px 8%}.network-node{font-size:17px}.network-node small{font-size:13px}}
