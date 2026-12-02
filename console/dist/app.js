@@ -147,6 +147,30 @@ function choose(pixels) {
   if (remoteId && channel?.open) channel.send({type:'set',pixels});
   else if (!remoteId) enqueueUSB(pixels);
 }
+const serialOutput = $('serial-output');
+let serialPaused = false;
+if (!remoteId) $('serial-monitor').hidden = false;
+
+function logSerial(direction, line) {
+  if (serialPaused) return;
+  const follow = serialOutput.scrollHeight - serialOutput.scrollTop - serialOutput.clientHeight < 16;
+  $('serial-empty')?.remove();
+  const entry = document.createElement('div');
+  entry.className = 'serial-line '+direction.toLowerCase();
+  const prefix = document.createElement('strong');
+  prefix.textContent = direction+' ';
+  entry.append(prefix,line.slice(0,1024));
+  serialOutput.append(entry);
+  if (serialOutput.childElementCount > 150) serialOutput.firstElementChild.remove();
+  if (follow) serialOutput.scrollTop = serialOutput.scrollHeight;
+}
+$('serial-pause').onclick = () => {
+  serialPaused = !serialPaused;
+  $('serial-pause').textContent = serialPaused ? 'Reprendre' : 'Pause';
+  $('serial-pause').setAttribute('aria-pressed',String(serialPaused));
+};
+$('serial-clear').onclick = () => serialOutput.replaceChildren();
+
 function enqueueUSB(pixels) {
   if (!writer || !frame || !validPixels(pixels)) return;
   commands.push(pixels);
@@ -157,7 +181,11 @@ async function sendNextUSB() {
   if (pixels===undefined || !writer || !frame) {commandTimer=undefined;return;}
   // Give the Atom time to report each drawing before the next write.
   commandTimer=setTimeout(sendNextUSB,100);
-  try { await writer.write(new TextEncoder().encode('PIX '+pixels+'\n')); }
+  const line = 'PIX '+pixels;
+  try {
+    await writer.write(new TextEncoder().encode(line+'\n'));
+    logSerial('TX',line);
+  }
   catch {
     commands.length=0; pending=null;
     usbNotice('Écriture USB interrompue. Reconnectez le module.',true);
@@ -246,7 +274,9 @@ async function readSerial(p) {
       tail+=dec.decode(value,{stream:true});
       const lines=tail.split('\n');tail=lines.pop();
       if(tail.length>2048) tail='';
-      for(const line of lines){if(!line.startsWith('{') || line.length>1024) continue;
+      for(const line of lines){
+        if (line.trim()) logSerial('RX',line.replace(/\r$/,''));
+        if(!line.startsWith('{') || line.length>1024) continue;
         try {
           const parsed = JSON.parse(line);
           if (parsed?.v===1 && !frame) usbNotice('Ancien firmware détecté. Installez le firmware multicolore sur l’Atom Matrix.',true);

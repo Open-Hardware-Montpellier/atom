@@ -20,7 +20,15 @@
 <div class="chartHead"><h3>Gyroscope</h3><span>°/s</span></div><canvas id="gyro" aria-label="Courbes de rotation selon X, Y et Z"></canvas><div class="readings" id="gyroValues"></div>
 </section>
 <section class="commands card"><div class="card-title"><div class="iconbox"><svg><use href="#sliders"/></svg></div><h2>Commandes LED</h2></div><div class="command-groups"><div><h3>Motif</h3><div id="presets"></div></div><div><h3>Couleur</h3><div id="colors"></div></div></div><div class="draw-panel"><div id="draw-grid" role="group" aria-labelledby="draw-title"></div><div><h3 id="draw-title">Dessin 5 × 5</h3><p>Choisissez une couleur ou la gomme, puis touchez ou glissez sur la grille.</p><button class="outline" type="button" id="clear-drawing">Tout effacer</button></div></div><div class="feedback" role="status" id="feedback">Connectez le module pour envoyer un motif.</div></section>
-<section class="motion card"><div class="card-title"><div class="iconbox"><svg><use href="#dial"/></svg></div><h2>Inclinaison</h2><span class="tag">°</span></div><div class="angles"><div><small>Roulis</small><strong id="roll">—</strong></div><div><small>Tangage</small><strong id="pitch">—</strong></div><div class="level"><i id="bubble"></i></div></div><div class="button-state"><span>Bouton physique</span><strong id="buttonState">—</strong></div></section>
+<div class="motion-column"><section class="motion card"><div class="card-title"><div class="iconbox"><svg><use href="#dial"/></svg></div><h2>Inclinaison</h2><span class="tag">°</span></div><div class="angles"><div><small>Roulis</small><strong id="roll">—</strong></div><div><small>Tangage</small><strong id="pitch">—</strong></div><div class="level"><i id="bubble"></i></div></div><div class="button-state"><span>Bouton physique</span><strong id="buttonState">—</strong></div></section>
+<section class="card serial-card" id="serial-monitor" aria-labelledby="serial-title" hidden>
+  <div class="card-title"><div class="iconbox"><svg><use href="#usb"/></svg></div><h2 id="serial-title">Console série</h2><span class="tag">115 200 bauds</span></div>
+  <div class="serial-controls">
+    <button class="outline" type="button" id="serial-pause" aria-pressed="false">Pause</button>
+    <button class="outline" type="button" id="serial-clear">Effacer</button>
+  </div>
+  <div id="serial-output" tabindex="0" aria-label="Lignes série USB"><p id="serial-empty">Les échanges USB apparaîtront ici.</p></div>
+</section></div>
 </div></main>
 <dialog id="dialog"><form method="dialog"><button class="close" aria-label="Fermer">×</button></form><div class="eyebrow">PEERJS · WEBRTC</div><h2>Télécommande</h2><p id="pairText">Scannez ce code sur votre téléphone.</p><div id="qr"></div><label id="networkLabel" hidden>Réseau du PC <select id="network"></select></label><input id="link" readonly aria-label="Lien de la télécommande" hidden><button class="primary" id="copy" hidden>Copier le lien</button></dialog>
 <script src="config.js"></script><script src="vendor/peerjs.min.js"></script><script src="vendor/qrcode.js"></script><script src="app.js"></script></body></html>
