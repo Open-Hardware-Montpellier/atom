@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Arduino · Atelier OHM</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="learn.css">
+  <link rel="stylesheet" href="learn.css?v=imu-tilt-2">
   <script defer src="learn.js"></script>
-  <script type="module" src="imu-lesson.js"></script>
+  <script type="module" src="imu-lesson.js?v=imu-tilt-2"></script>
 </head>
 <body data-lesson="arduino">
   <header><div class="shell top"><a href="index.html"><img class="ohm-logo" src="ohm.png" alt="OHM · Open Hardware Montpellier"></a></div><nav class="shell learn-nav" aria-label="Navigation principale"><a href="index.html">Console</a><a href="arduino.html" aria-current="page">Arduino</a><a href="webserial.html">WebSerial</a><a href="peerjs.html">PeerJS</a><a class="repo-link" href="https://github.com/Open-Hardware-Montpellier/atom">GitHub</a></nav></header>
@@ -32,7 +32,7 @@
       <div class="imu-tilt">
         <label for="imu-angle">Incline la carte <strong id="imu-angle-value">0°</strong></label>
         <input id="imu-angle" type="range" min="0" max="90" value="0">
-        <div class="imu-tilt-view" aria-hidden="true"><div id="imu-board">Atom Matrix</div></div>
+        <div class="imu-tilt-view" aria-hidden="true"><div id="imu-board"></div></div>
         <output id="imu-values" for="imu-angle"></output>
         <small>Simulation au repos, autour de l’axe Y. Les signes dépendent de l’orientation des axes.</small>
       </div>

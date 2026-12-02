@@ -4,7 +4,7 @@ function updateTilt() {
   const degrees = Number(angle.value);
   const radians = degrees * Math.PI / 180;
   document.getElementById('imu-angle-value').textContent = degrees+'°';
-  document.getElementById('imu-board').style.transform = 'rotate('+degrees+'deg)';
+  document.getElementById('imu-board').style.setProperty('--tilt',degrees+'deg');
   document.getElementById('imu-values').textContent =
     'X '+format.format(Math.sin(radians))+' g · Y 0,00 g · Z '+format.format(Math.cos(radians))+' g';
 }
