@@ -20,3 +20,6 @@
 .heading-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .firmware-card{max-width:660px}
 .firmware-card p{margin:12px 0;color:var(--muted)}
+.learn-nav{display:flex;gap:6px;overflow-x:auto;padding-block:0 10px}
+.learn-nav a{color:inherit;text-decoration:none;padding:7px 12px;border-radius:8px;white-space:nowrap;font-size:14px}
+.learn-nav a:hover,.learn-nav a[aria-current=page]{background:#e5eee7;font-weight:650}
