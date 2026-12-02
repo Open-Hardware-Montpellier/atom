@@ -26,8 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: console/dist
-      - uses: actions/deploy-pages@v4
+      - name: Wait for the Pages artifact to become available
+        run: sleep 10
+      - uses: actions/deploy-pages@v5
         id: deployment
