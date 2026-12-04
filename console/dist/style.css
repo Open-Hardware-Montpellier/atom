@@ -29,3 +29,5 @@
 .serial-controls .outline{min-height:34px;padding:4px 10px}
 #serial-output{height:170px;overflow:auto;background:#172b2a;color:#e8f1e9;border-radius:8px;padding:8px;font:12px/1.5 var(--mono);white-space:pre}
 .serial-line strong{color:#8ce5b5}.serial-line.tx strong{color:#ffb48e}
+
+.ohm-home{display:block;max-width:48%}.top .ohm-home .ohm-logo{max-width:100%}
