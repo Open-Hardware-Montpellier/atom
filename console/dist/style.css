@@ -14,6 +14,9 @@
 #connection-notices:has(.notice:not([hidden])){display:grid;gap:8px;margin:-9px 0 16px}
 .notice{padding:10px 13px;border:1px solid #c8d8d1;border-radius:9px;background:#edf5ef;color:#28443a;font-size:14px}
 .notice.error{border-color:#e4a494;background:#fff0eb;color:#802c21;font-weight:650}
+#peer-diagnostics{margin:12px 0;color:var(--ink);font-size:14px}
+#peer-diagnostics summary{cursor:pointer;font-weight:650}
+#peer-log{max-height:12rem;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono)}
 
 .ohm-logo{display:block;width:170px;max-width:48%;height:auto}
 @media(max-width:680px){.ohm-logo{width:140px}}

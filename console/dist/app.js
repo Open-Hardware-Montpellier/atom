@@ -2,6 +2,8 @@
 const $ = id => document.getElementById(id);
 const remoteId = new URLSearchParams(location.hash.slice(1)).get('station');
 const local = window.atelierLocal;
+const signalWait = local ? 8000 : 20000;
+const channelWait = local ? 12000 : 45000;
 const patterns = new Map(Object.entries({
   'Cœur':'01010 11111 11111 01110 00100',
   'Sourire':'00000 01010 00000 10001 01110',
@@ -25,6 +27,7 @@ let stroke = null;
 let frame = null, lastSeen = 0, pending = null, history = [];
 let port, reader, writer, readTask, closing = false;
 let peer, channel, peerStarting = false, connectTimeout, signalTimeout;
+const peerLog = [];
 const phones = new Set();
 const commands = [];
 let commandTimer;
@@ -59,6 +62,44 @@ function peerNotice(text, error=false) {
     $('pairText').textContent=text;
     $('qr').replaceChildren(); $('link').hidden=true; $('copy').hidden=true;
   }
+}
+
+function logPeer(text) {
+  const entry = new Date().toLocaleTimeString('fr-FR') + ' · ' + text;
+  console.info('[Atom réseau]', text);
+  peerLog.push(entry);
+  if (peerLog.length > 50) peerLog.shift();
+  $('peer-diagnostics').hidden=false;
+  $('peer-log').textContent=peerLog.join('\n');
+}
+
+function logPeerError(stage, error) {
+  const type = error?.type || error?.name;
+  logPeer(stage + ' · ' + [type, error?.message || String(error)].filter(Boolean).join(' · '));
+}
+
+function observeConnection(c) {
+  const pc = c.peerConnection;
+  if (!pc) return;
+  const candidateTypes = new Set();
+  const logState = () => logPeer('ICE · ' + pc.iceConnectionState);
+  const logGathering = () => logPeer('Collecte ICE · ' + pc.iceGatheringState);
+  pc.addEventListener('iceconnectionstatechange',logState);
+  pc.addEventListener('icegatheringstatechange',logGathering);
+  pc.addEventListener('icecandidateerror',event=>{
+    logPeer('Erreur ICE · ' + [event.url,event.errorCode,event.errorText].filter(Boolean).join(' · '));
+  });
+  pc.addEventListener('icecandidate',({candidate})=>{
+    const type = candidate?.type;
+    if (!type || candidateTypes.has(type)) return;
+    candidateTypes.add(type);
+    logPeer('Candidat ICE · ' + type);
+  });
+  c.on('open',()=>logPeer('Canal de données ouvert'));
+  c.on('close',()=>logPeer('Canal de données fermé'));
+  c.on('error',error=>logPeerError('Canal de données',error));
+  logState();
+  logGathering();
 }
 
 
@@ -324,14 +365,17 @@ if(local && !remoteId){
   for(const entry of local.interfaces){const o=new Option(entry.name+' · '+new URL(entry.origin).hostname,entry.origin);$('network').add(o);}
   $('networkLabel').hidden=local.interfaces.length<2;$('network').onchange=pairingLink;
 }
+if(!remoteId) $('dialog').append($('peer-diagnostics'));
 function clearChannel(c,note){
   if(channel!==c) return;
+  clearTimeout(connectTimeout);
   channel=null;
   peerNotice(note,true);
   if(remoteId){offline(note);$('connect').disabled=false;$('connect').querySelector('span').textContent='Rejoindre la station';}
   else {message(note);$('pair').querySelector('span').textContent='Télécommande';}
 }
 function attachPhone(c) {
+  observeConnection(c);
   phones.add(c);
   c.on('open',()=>{
     updatePhoneCount();
@@ -351,6 +395,7 @@ function attachPhone(c) {
 }
 function attachHost(c) {
   channel=c;
+  observeConnection(c);
   c.on('open',()=>{
     if(channel!==c){c.close();return;}
     clearTimeout(connectTimeout);
@@ -365,45 +410,85 @@ function attachHost(c) {
     else if(d.type==='offline') offline('Le PC attend le module USB.');
     else if(d.type==='usb-status' && typeof d.text==='string') usbNotice(d.text.slice(0,250), d.error===true);
   });
-  c.on('error',()=>clearChannel(c,'Connexion interrompue. Reconnectez le téléphone.'));
+  c.on('error',()=>{
+    clearChannel(c,'Connexion interrompue. Consultez le diagnostic réseau.');
+    c.close();
+  });
   c.on('close',()=>clearChannel(c,'Téléphone déconnecté.'));
 }
 function connectToHost() {
   if(channel?.open)return;
   if(channel){const old=channel;channel=null;old.close();}
   peerNotice('Connexion à la station PC…');
-  const c=peer.connect(remoteId,{reliable:true,serialization:'json',label:'atom-atelier-v1'});
+  logPeer('Ouverture du canal vers la station');
+  let c;
+  try { c=peer.connect(remoteId,{reliable:true,serialization:'json',label:'atom-atelier-v1'}); }
+  catch(error) {
+    logPeerError('Ouverture du canal',error);
+    peerNotice('Connexion impossible. Consultez le diagnostic réseau.',true);
+    return;
+  }
   if(!c) {peerNotice('Connexion impossible. Réessayez depuis la télécommande.',true);return;}
   attachHost(c);clearTimeout(connectTimeout);
-  connectTimeout=setTimeout(()=>{if(channel===c&&!c.open){clearChannel(c,'Station injoignable. Vérifiez le réseau et réessayez.');c.close();}},12000);
+  connectTimeout=setTimeout(()=>{
+    if(channel!==c || c.open) return;
+    logPeer('Délai du canal dépassé (' + channelWait/1000 + ' s)');
+    clearChannel(c,'La station ne répond pas. Consultez le diagnostic réseau.');
+    c.close();
+  },channelWait);
 }
 function startPeer(){
   if(peer && !peer.destroyed && !peer.disconnected && peer.open){if(remoteId)connectToHost();else pairingLink();return;}
   if(peerStarting)return;
   peerNotice('Connexion au serveur PeerJS…');
-  if (typeof Peer!=='function') {peerNotice('La bibliothèque PeerJS n’a pas chargé. Actualisez la page.',true);return;}
+  logPeer(local ? 'Signalisation locale' : 'Signalisation PeerJS Cloud');
+  if (typeof Peer!=='function') {
+    logPeer('Bibliothèque PeerJS indisponible');
+    peerNotice('La bibliothèque PeerJS n’a pas chargé. Actualisez la page.',true);
+    return;
+  }
   if(peer)peer.destroy();
   peerStarting=true;
   if (!remoteId) $('pairText').textContent='Connexion au serveur PeerJS…';
   const options=local?{host:location.hostname,port:Number(location.port)||80,path:'/signal',secure:location.protocol==='https:',config:{iceServers:[]}}:{};
   let p;
   try { p=new Peer(options); }
-  catch {peerStarting=false;peerNotice('Impossible de démarrer PeerJS dans ce navigateur.',true);return;}
+  catch(error) {
+    peerStarting=false;
+    logPeerError('Démarrage PeerJS',error);
+    peerNotice('Impossible de démarrer PeerJS. Consultez le diagnostic réseau.',true);
+    return;
+  }
   peer=p;
   signalTimeout=setTimeout(()=>{
     if(peer!==p || p.open)return;
     peerStarting=false; p.destroy();
-    peerNotice('Le serveur PeerJS ne répond pas. Vérifiez que le lanceur tourne sur le PC et que les appareils sont sur le même réseau.',true);
-  },8000);
-  p.on('open',()=>{if(peer!==p)return;clearTimeout(signalTimeout);peerStarting=false;if(remoteId)connectToHost();else pairingLink();});
+    logPeer('Délai de signalisation dépassé (' + signalWait/1000 + ' s)');
+    peerNotice(local
+      ? 'Le serveur local ne répond pas. Vérifiez le lanceur et le réseau de l’atelier.'
+      : 'PeerJS Cloud ne répond pas. Consultez le diagnostic réseau.',true);
+  },signalWait);
+  p.on('open',()=>{
+    if(peer!==p)return;
+    clearTimeout(signalTimeout);
+    peerStarting=false;
+    logPeer('Signalisation connectée');
+    if(remoteId)connectToHost();else pairingLink();
+  });
   p.on('connection',c=>{
     if(remoteId || c.label!=='atom-atelier-v1'){c.on('open',()=>c.close());return;}
     attachPhone(c);
   });
-  p.on('disconnected',()=>{if(peer===p){peerStarting=false;if(!channel?.open)peerNotice('Signalisation interrompue. Relancez l’association.',true);}});
+  p.on('disconnected',()=>{
+    if(peer!==p)return;
+    peerStarting=false;
+    logPeer('Signalisation interrompue');
+    if(!channel?.open)peerNotice('Signalisation interrompue. Relancez l’association.',true);
+  });
   p.on('error',e=>{
     if(peer!==p)return;clearTimeout(signalTimeout);peerStarting=false;
-    const note=e.type==='peer-unavailable'?'Station introuvable. Scannez le QR affiché sur le PC.':'Connexion PeerJS indisponible. Vérifiez le réseau et réessayez.';
+    logPeerError('PeerJS',e);
+    const note=e.type==='peer-unavailable'?'Station introuvable. Scannez le QR affiché sur le PC.':'Erreur PeerJS. Consultez le diagnostic réseau.';
     peerNotice(note,true);
     if(channel && !channel.open){const old=channel;clearChannel(old,note);old.close();}
   });
