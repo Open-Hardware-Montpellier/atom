@@ -16,6 +16,8 @@ Pour utiliser la démo sur le réseau local, lancez `Lancer atelier.cmd` sur le 
 
 Pour essayer sans Atom Matrix, ouvrez la console et cliquez directement sur **Télécommande**. Les dessins sont synchronisés entre le PC et les téléphones associés. Branchez une Atom Matrix en USB pour piloter ses LED et afficher ses mesures.
 
+Gardez le QR code ou le lien de la télécommande. Par défaut, la station garde la même adresse lorsque vous rouvrez **Télécommande** dans le même navigateur. Cochez **Adresse aléatoire pour cette session** pour générer un autre lien, puis décochez la case pour retrouver l’adresse fixe. En réseau local, le lien dépend aussi de l’adresse IP du PC.
+
 ## Comprendre le montage
 
 - [Arduino — Du code aux LED](https://open-hardware-montpellier.github.io/atom/arduino.html)

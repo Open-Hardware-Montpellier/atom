@@ -34,3 +34,5 @@
 .serial-line strong{color:#8ce5b5}.serial-line.tx strong{color:#ffb48e}
 
 .ohm-home{display:block;max-width:48%}.top .ohm-home .ohm-logo{max-width:100%}
+dialog label:has(#random-station){display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px}
+dialog #random-station{width:auto;margin:0}

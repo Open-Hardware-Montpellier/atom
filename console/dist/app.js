@@ -2,6 +2,12 @@
 const $ = id => document.getElementById(id);
 const remoteId = new URLSearchParams(location.hash.slice(1)).get('station');
 const local = window.atelierLocal;
+const stationKey = 'ohm.atom.station';
+let stationId;
+if (!remoteId) {
+  try { stationId = localStorage.getItem(stationKey) || undefined; }
+  catch { /* The demo can still run when browser storage is blocked. */ }
+}
 const signalWait = local ? 8000 : 20000;
 const channelWait = local ? 12000 : 45000;
 const patterns = new Map(Object.entries({
@@ -374,7 +380,7 @@ const dialog=$('dialog');
 function pairingLink() {
   if(remoteId || !peer?.id) return;
   peerNotice('');
-  const base=local ? $('network').value : location.href;
+  const base=local ? $('network').value : new URL('./',location.href).href;
   if(!base){$('pairText').textContent='Connectez le PC au réseau Wi-Fi de l’atelier.';return;}
   const url=new URL(base);url.hash='station='+encodeURIComponent(peer.id);
   $('link').value=url.href;$('link').hidden=false;$('copy').hidden=false;
@@ -482,7 +488,8 @@ function startPeer(){
   if (!remoteId) $('pairText').textContent='Connexion au serveur PeerJS…';
   const options=local?{host:location.hostname,port:Number(location.port)||80,path:'/signal',secure:location.protocol==='https:',config:{iceServers:[]}}:{};
   let p;
-  try { p=new Peer(options); }
+  const fixedStation = !remoteId && !$('random-station').checked;
+  try { p=fixedStation && stationId ? new Peer(stationId,options) : new Peer(options); }
   catch(error) {
     peerStarting=false;
     logPeerError('Démarrage PeerJS',error);
@@ -498,12 +505,21 @@ function startPeer(){
       ? 'Le serveur local ne répond pas. Vérifiez le lanceur et le réseau de l’atelier.'
       : 'PeerJS Cloud ne répond pas. Consultez le diagnostic réseau.',true);
   },signalWait);
-  p.on('open',()=>{
+  p.on('open',id=>{
     if(peer!==p)return;
     clearTimeout(signalTimeout);
     peerStarting=false;
     logPeer('Signalisation connectée');
-    if(remoteId)connectToHost();else pairingLink();
+    if(remoteId) {
+      connectToHost();
+    } else {
+      if (fixedStation) {
+        stationId=id;
+        try { localStorage.setItem(stationKey,id); }
+        catch { /* Keep the same address for the rest of this page session. */ }
+      }
+      pairingLink();
+    }
   });
   p.on('connection',c=>{
     if(remoteId || c.label!=='atom-atelier-v1'){c.on('open',()=>c.close());return;}
@@ -518,12 +534,25 @@ function startPeer(){
   p.on('error',e=>{
     if(peer!==p)return;clearTimeout(signalTimeout);peerStarting=false;
     logPeerError('PeerJS',e);
+    if (!remoteId && e.type==='unavailable-id') {
+      peerNotice('Cette adresse de station est déjà utilisée. Fermez l’autre onglet de la station, puis rouvrez Télécommande.',true);
+      return;
+    }
     const note=e.type==='peer-unavailable'?'Station introuvable. Scannez le QR affiché sur le PC.':'Erreur PeerJS. Consultez le diagnostic réseau.';
     peerNotice(note,true);
     if(channel && !channel.open){const old=channel;clearChannel(old,note);old.close();}
   });
 }
 $('pair').onclick=()=>{dialog.showModal();startPeer();};
+$('random-station').onchange=()=>{
+  const previous = peer;
+  peer=undefined;
+  peerStarting=false;
+  clearTimeout(signalTimeout);
+  previous?.destroy();
+  $('qr').replaceChildren(); $('link').hidden=true; $('copy').hidden=true;
+  startPeer();
+};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);$('copy').textContent='Lien copié';}catch{$('link').select();}};
 $('connect').onclick=remoteId?startPeer:toggleUSB;
 $('flash').hidden=Boolean(remoteId);
