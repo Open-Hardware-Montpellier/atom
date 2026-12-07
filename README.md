@@ -19,3 +19,7 @@ Pour utiliser la démo sur le réseau local, lancez `Lancer atelier.cmd` sur le 
 - [Arduino — Du code aux LED](https://open-hardware-montpellier.github.io/atom/arduino.html)
 - [WebSerial — Le câble qui parle](https://open-hardware-montpellier.github.io/atom/webserial.html)
 - [PeerJS — Du téléphone au PC](https://open-hardware-montpellier.github.io/atom/peerjs.html)
+
+## Utilisation de ChatGPT
+
+J’ai utilisé ChatGPT (GPT-6.2 Astra) pour réaliser ce projet.
