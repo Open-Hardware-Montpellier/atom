@@ -14,6 +14,8 @@ Pilotez les 25 LED de l’Atom Matrix, dessinez pixel par pixel et observez les 
 
 Pour utiliser la démo sur le réseau local, lancez `Lancer atelier.cmd` sur le PC et connectez les téléphones au même réseau.
 
+Pour essayer sans Atom Matrix, ouvrez la console et cliquez directement sur **Télécommande**. Les dessins sont synchronisés entre le PC et les téléphones associés. Branchez une Atom Matrix en USB pour piloter ses LED et afficher ses mesures.
+
 ## Comprendre le montage
 
 - [Arduino — Du code aux LED](https://open-hardware-montpellier.github.io/atom/arduino.html)

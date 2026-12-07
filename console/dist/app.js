@@ -181,12 +181,33 @@ drawing.addEventListener('lostpointercapture', event => {
 $('clear-drawing').onclick = () => choose(blank);
 reflectChoice();
 function choose(pixels) {
+  if (!remoteId) {
+    submitDrawing(pixels);
+    return;
+  }
   selected=pixels; reflectChoice();
-  if (!frame) { message('Aperçu local · connectez le module pour envoyer ce dessin.'); return; }
+  if (channel?.open) {
+    if (frame) markPending(pixels);
+    channel.send({type:'set',pixels});
+  } else {
+    message('Aperçu local · rejoignez la station pour partager le dessin.');
+  }
+}
+function markPending(pixels) {
   pending={pixels,time:performance.now()};
   $('preview').textContent='Envoi…';
-  if (remoteId && channel?.open) channel.send({type:'set',pixels});
-  else if (!remoteId) enqueueUSB(pixels);
+}
+function submitDrawing(pixels) {
+  if (!validPixels(pixels)) return;
+  selected=pixels;
+  reflectChoice();
+  if (writer && frame) {
+    markPending(pixels);
+    enqueueUSB(pixels);
+    return;
+  }
+  message(phones.size ? 'Dessin partagé avec les téléphones.' : 'Aperçu virtuel · ouvrez Télécommande pour partager le dessin.');
+  broadcast({type:'preview',pixels});
 }
 const serialOutput = $('serial-output');
 let serialPaused = false;
@@ -267,10 +288,10 @@ function offline(note) {
     clearTimeout(commandTimer); commandTimer=undefined;
   }
   frame=null; pending=null; history=[]; $('status').classList.remove('live');
-  $('status').lastChild.textContent=' Hors ligne'; $('preview').textContent='Aperçu';
+  $('status').lastChild.textContent=' Mode virtuel'; $('preview').textContent='Aperçu';
   $('stream').textContent='En attente du module'; $('buttonState').textContent='—';
   document.querySelector('.sensors .tag').textContent='IMU 6 AXES'; if (note) message(note);
-  if (!remoteId) broadcast({type:'offline'});
+  if (!remoteId) broadcast({type:'preview',pixels:selected});
 }
 function drawChart(id, offset, minScale) {
   const c=$(id), w=c.clientWidth, h=c.clientHeight, dpr=window.devicePixelRatio || 1;
@@ -381,10 +402,15 @@ function attachPhone(c) {
     updatePhoneCount();
     peerNotice('');
     if (frame) c.send({type:'frame',frame});
-    else c.send({type:'usb-status',text:$('usb-notice').textContent || 'Le PC attend le module USB.',error:$('usb-notice').classList.contains('error')});
+    else {
+      c.send({type:'preview',pixels:selected});
+      if ($('usb-notice').textContent) {
+        c.send({type:'usb-status',text:$('usb-notice').textContent,error:$('usb-notice').classList.contains('error')});
+      }
+    }
   });
   c.on('data',d=>{
-    if (phones.has(c) && c.open && d?.type==='set') enqueueUSB(d.pixels);
+    if (phones.has(c) && c.open && d?.type==='set') submitDrawing(d.pixels);
   });
   const remove=()=>{
     phones.delete(c);
@@ -402,11 +428,15 @@ function attachHost(c) {
     peerNotice('');
     $('connect').querySelector('span').textContent='Téléphone associé';
     $('connect').disabled=true;
-    message('Téléphone associé · en attente du module USB.');
+    message('Téléphone associé · dessinez sur la matrice.');
   });
   c.on('data',d=>{
     if(channel!==c || !d || typeof d!=='object')return;
     if(d.type==='frame') receive(d.frame);
+    else if(d.type==='preview' && validPixels(d.pixels)) {
+      offline('Aperçu partagé · vous pouvez dessiner depuis le PC ou le téléphone.');
+      selected=d.pixels; reflectChoice();
+    }
     else if(d.type==='offline') offline('Le PC attend le module USB.');
     else if(d.type==='usb-status' && typeof d.text==='string') usbNotice(d.text.slice(0,250), d.error===true);
   });
@@ -508,7 +538,7 @@ $('flash').onclick=async()=>{
 };
 if(remoteId){
   $('role').textContent='TÉLÉPHONE';$('pair').hidden=true;$('connect').querySelector('use').setAttribute('href','#phone');
-  $('connect').querySelector('span').textContent='Rejoindre la station';$('subtitle').textContent='Télécommande de la matrice et mesures du module USB.';
+  $('connect').querySelector('span').textContent='Rejoindre la station';$('subtitle').textContent='Télécommande de la matrice, avec ou sans module USB.';
   startPeer();
 }
 offline();instruments();setInterval(instruments,100);
